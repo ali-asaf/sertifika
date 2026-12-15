@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "organization": "HSD Bakırçay — Huawei Student Developers",
+  "events": {
+    "powerbi-2026-12": {
+      "title": "Excel Power Query ve Power BI ile İş Zekâsı Eğitimi",
+      "documentType": "Eğitim Sertifikası",
+      "dateLabel": "17–18 Aralık 2026",
+      "issueYear": 2026,
+      "issueMonth": 12,
+      "duration": "9 Saat (Uygulamalı)",
+      "instructor": "Mesim Giray Aydemir",
+      "instructorTitle": "Veri Analitiği ve İş Zekâsı Uzmanı",
+      "issuer": "Huawei Student Developers (HSD) Bakırçay",
+      "ambassador": "Ali Asaf İdin",
+      "ambassadorTitle": "Bakırçay Kampüs Elçisi"
+    }
+  },
+  "certificates": {
+    "HSD-BKC-26-4K9M": {
+      "holder": "Örnek Katılımcı",
+      "eventId": "powerbi-2026-12",
+      "issuedAt": "2026-12-18",
+      "status": "valid"
+    }
+  }
+}
