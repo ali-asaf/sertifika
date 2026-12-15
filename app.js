@@ -2,6 +2,10 @@
   "use strict";
 
   const DATA_URL = "./data/sertifikalar.json";
+  const LOOKUP_DOMAIN = ":hsd-bkc-v2";
+  const DEFAULT_ITERATIONS = 120000;
+  const textEncoder = new TextEncoder();
+  const textDecoder = new TextDecoder();
   let registryCache = null;
 
   const ui = {
@@ -29,10 +33,65 @@
   };
 
   function normalizeCode(raw) {
-    return String(raw || "")
-      .trim()
-      .replace(/\s+/g, "")
-      .toUpperCase();
+    const cleaned = String(raw || "").trim().replace(/\s+/g, "").toUpperCase();
+    const compact = cleaned.replace(/-/g, "");
+    const match = compact.match(/^HSDBKC(\d{2})([A-Z0-9]{4})([A-Z0-9]{4})$/);
+    if (match) {
+      return `HSD-BKC-${match[1]}-${match[2]}-${match[3]}`;
+    }
+    return cleaned;
+  }
+
+  function fromBase64(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    return bytes;
+  }
+
+  function toHex(buffer) {
+    return Array.from(new Uint8Array(buffer))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+
+  async function computeLookupKey(code) {
+    const digest = await window.crypto.subtle.digest("SHA-256", textEncoder.encode(code + LOOKUP_DOMAIN));
+    return toHex(digest).slice(0, 32);
+  }
+
+  async function decryptVaultEntry(code, key, entry, iterations) {
+    const baseKey = await window.crypto.subtle.importKey(
+      "raw",
+      textEncoder.encode(code),
+      "PBKDF2",
+      false,
+      ["deriveKey"]
+    );
+    const aesKey = await window.crypto.subtle.deriveKey(
+      {
+        name: "PBKDF2",
+        salt: fromBase64(entry.salt),
+        iterations: iterations || DEFAULT_ITERATIONS,
+        hash: "SHA-256"
+      },
+      baseKey,
+      { name: "AES-GCM", length: 256 },
+      false,
+      ["decrypt"]
+    );
+    const plainBuffer = await window.crypto.subtle.decrypt(
+      {
+        name: "AES-GCM",
+        iv: fromBase64(entry.iv),
+        additionalData: textEncoder.encode(key)
+      },
+      aesKey,
+      fromBase64(entry.ct)
+    );
+    return JSON.parse(textDecoder.decode(plainBuffer));
   }
 
   function formatTurkishDate(isoDate) {
@@ -117,6 +176,23 @@
     ui.errorCard.hidden = false;
   }
 
+  async function resolveCertificate(registry, code) {
+    const records = registry.records || {};
+    if (window.crypto && window.crypto.subtle && Object.keys(records).length > 0) {
+      const lookupKey = await computeLookupKey(code);
+      const entry = records[lookupKey];
+      if (!entry) return null;
+      const iterations = (registry.encryption && registry.encryption.iterations) || DEFAULT_ITERATIONS;
+      try {
+        return await decryptVaultEntry(code, lookupKey, entry, iterations);
+      } catch {
+        return null;
+      }
+    }
+    const legacy = registry.certificates || {};
+    return legacy[code] || null;
+  }
+
   async function verifyCode(rawCode, updateHistory) {
     const code = normalizeCode(rawCode);
     hideAllCards();
@@ -124,27 +200,23 @@
 
     ui.input.value = code;
     if (updateHistory && window.history && window.history.replaceState) {
-      const nextUrl = `?id=${encodeURIComponent(code)}`;
-      window.history.replaceState(null, "", nextUrl);
+      window.history.replaceState(null, "", `?id=${encodeURIComponent(code)}`);
     }
 
     try {
       const registry = await loadRegistry();
-      const certs = registry.certificates || {};
-      const events = registry.events || {};
-      const cert = certs[code];
-
+      const cert = await resolveCertificate(registry, code);
       if (!cert || cert.status !== "valid") {
         renderNotFound(code);
         return;
       }
-
+      const events = registry.events || {};
       const eventInfo = events[cert.eventId] || {};
       renderValid(code, cert, eventInfo);
-    } catch (err) {
+    } catch {
       const isLocalFile = window.location.protocol === "file:";
       const msg = isLocalFile
-        ? "Doğrulama sayfası yerel dosya (file://) üzerinden açıldığında tarayıcı veri dosyasını engelleyebilir. GitHub Pages veya yerel sunucu üzerinden açınız."
+        ? "Doğrulama sayfası yerel dosya (file://) üzerinden açıldığında tarayıcı veri dosyasını engelleyebilir. HTTPS üzerinden açınız."
         : "Sertifika kayıtları şu anda okunamadı. Lütfen kısa süre sonra tekrar deneyin.";
       renderError(msg);
     }
@@ -155,7 +227,7 @@
     try {
       await navigator.clipboard.writeText(link);
       ui.copyFeedback.textContent = "Doğrulama linki kopyalandı.";
-    } catch (err) {
+    } catch {
       ui.copyFeedback.textContent = "Link kopyalanamadı; tarayıcı adres çubuğundan kopyalayabilirsiniz.";
     }
   }
@@ -166,11 +238,13 @@
       verifyCode(ui.input.value, true);
     });
 
-    ui.tryDemoBtn.addEventListener("click", () => {
-      const sample = ui.tryDemoBtn.textContent;
-      ui.input.value = sample;
-      verifyCode(sample, true);
-    });
+    if (ui.tryDemoBtn) {
+      ui.tryDemoBtn.addEventListener("click", () => {
+        const sample = ui.tryDemoBtn.textContent;
+        ui.input.value = sample;
+        verifyCode(sample, true);
+      });
+    }
 
     ui.copyLinkBtn.addEventListener("click", copyCurrentLink);
 

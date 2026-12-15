@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self';"
+  />
+  <meta name="referrer" content="no-referrer" />
   <meta name="description" content="HSD Bakırçay — Resmi Eğitim Sertifikası Doğrulama Portalı" />
   <title>Sertifika Doğrulama — HSD Bakırçay</title>
   <link rel="stylesheet" href="style.css" />
@@ -35,7 +40,7 @@
             type="text"
             autocomplete="off"
             spellcheck="false"
-            placeholder="Örn. HSD-BKC-26-4K9M"
+            placeholder="Örn. HSD-BKC-26-4K9M-7T2P"
             aria-describedby="searchHint"
             required
           />
@@ -43,7 +48,7 @@
         </div>
         <p id="searchHint" class="search-hint">
           Büyük/küçük harf fark etmez. Örnek test kodu:
-          <button id="tryDemoBtn" type="button" class="inline-code-btn">HSD-BKC-26-4K9M</button>
+          <button id="tryDemoBtn" type="button" class="inline-code-btn">HSD-BKC-26-4K9M-7T2P</button>
         </p>
       </form>
     </section>
