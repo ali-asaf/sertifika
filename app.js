@@ -135,7 +135,7 @@
     const params = new URLSearchParams({
       startTask: "CERTIFICATION_NAME",
       name: eventInfo.title || "Eğitim Sertifikası",
-      organizationName: eventInfo.issuer || "Huawei Student Developers (HSD) Bakırçay",
+      organizationName: eventInfo.issuer || "Huawei Student Developers (HSD) Bakırçay Topluluğu",
       issueYear: String(eventInfo.issueYear || 2026),
       issueMonth: String(eventInfo.issueMonth || 12),
       certId: code,

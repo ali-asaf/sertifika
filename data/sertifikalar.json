@@ -5,7 +5,7 @@
     "kdf": "PBKDF2-SHA256",
     "iterations": 120000
   },
-  "organization": "HSD Bakırçay — Huawei Student Developers",
+  "organization": "HSD Bakırçay Topluluğu — Huawei Student Developers",
   "events": {
     "powerbi-2026-12": {
       "title": "Power BI ile İş Zekâsı Eğitimi",
@@ -16,7 +16,7 @@
       "duration": "8 Saat (Uygulamalı)",
       "instructor": "Mesim Giray Aydemir",
       "instructorTitle": "Veri Analitiği ve İş Zekâsı Uzmanı",
-      "issuer": "Huawei Student Developers (HSD) Bakırçay",
+      "issuer": "Huawei Student Developers (HSD) Bakırçay Topluluğu",
       "ambassador": "Ali Asaf İdin",
       "ambassadorTitle": "Bakırçay Kampüs Elçisi"
     }
